@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Property Tour</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0a;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+    }
+
+    /* Loading screen */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #0a0a0a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      transition: opacity 0.6s ease;
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader-logo {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      color: #888;
+      text-transform: uppercase;
+      margin-bottom: 2.5rem;
+    }
+
+    .loader-bar-track {
+      width: 200px;
+      height: 2px;
+      background: #1e1e1e;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .loader-bar-fill {
+      height: 100%;
+      background: #fff;
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .loader-percent {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: #555;
+      letter-spacing: 0.1em;
+    }
+
+    /* HUD overlay */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Top bar */
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%);
+    }
+
+    .property-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .property-name {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #fff;
+      margin-top: 0.15rem;
+    }
+
+    .share-btn {
+      pointer-events: all;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fff;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: background 0.2s;
+      letter-spacing: 0.05em;
+    }
+
+    .share-btn:hover { background: rgba(255,255,255,0.18); }
+
+    .hud-actions {
+      pointer-events: all;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Toggle between 360° baseline and 3D splat — only shown when both exist */
+    .mode-btn {
+      pointer-events: all;
+      background: #fff;
+      border: 1px solid #fff;
+      color: #0a0a0a;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      letter-spacing: 0.05em;
+    }
+
+    .mode-btn:hover { opacity: 0.85; }
+    .mode-btn[hidden] { display: none; }
+
+    /* Controls hint */
+    .hud-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 100%);
+    }
+
+    .controls-hint {
+      display: flex;
+      gap: 1.25rem;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 0.05em;
+    }
+
+    .key {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 4px;
+      padding: 0.15rem 0.4rem;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: rgba(255,255,255,0.6);
+    }
+
+    .watermark {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.2);
+      letter-spacing: 0.08em;
+    }
+
+    /* No scene fallback */
+    #no-scene {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      z-index: 200;
+    }
+
+    #no-scene.visible { display: flex; }
+
+    #no-scene h2 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #888;
+    }
+
+    #no-scene p {
+      font-size: 0.8rem;
+      color: #444;
+      text-align: center;
+      max-width: 360px;
+      line-height: 1.6;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(255,255,255,0.95);
+      color: #0a0a0a;
+      padding: 0.6rem 1.2rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 300;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading screen -->
+  <div id="loader">
+    <div class="loader-logo">3D Tour</div>
+    <div class="loader-bar-track">
+      <div class="loader-bar-fill" id="loader-fill"></div>
+    </div>
+    <div class="loader-percent" id="loader-percent">Loading scene…</div>
+  </div>
+
+  <!-- No scene state -->
+  <div id="no-scene">
+    <h2>No tour loaded</h2>
+    <p>Add <code style="color:#666">?tour=URL_TO_tour.json</code> to load a property. The bundled demo lives at <code style="color:#666">?tour=/tours/sample/tour.json</code>.</p>
+  </div>
+
+  <!-- Three.js canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div>
+        <div class="property-badge" id="property-badge">Property Tour</div>
+        <div class="property-name" id="property-name"></div>
+      </div>
+      <div class="hud-actions">
+        <button class="mode-btn" id="mode-btn" hidden>3D View</button>
+        <button class="share-btn" id="share-btn">Share Tour</button>
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <!-- Filled by JS per mode (360 and splat have different controls) -->
+      <div class="controls-hint" id="controls-hint"></div>
+      <div class="watermark">Powered by TourThat</div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast">Link copied!</div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

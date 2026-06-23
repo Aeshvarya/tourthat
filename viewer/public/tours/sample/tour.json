@@ -1,0 +1,48 @@
+{
+  "property": {
+    "name": "Demo · 3BHK Apartment"
+  },
+
+  "//defaultMode": "Which layer to open first: '360' (always) or 'splat' (premium).",
+  "defaultMode": "360",
+
+  "//splat": "YOU OWN THIS. null = 360-only listing. Put a .splat/.ksplat URL here (from the Colab/RunPod pipeline, hosted on R2/Vercel) to unlock the 'View in 3D' toggle.",
+  "splat": null,
+
+  "//startRoom": "Which room id the tour opens in.",
+  "startRoom": "living",
+
+  "//rooms": "Each room = one 360 photo + arrows ('links') to other rooms. 'panorama' is YOURS to fill — point it at a real equirectangular .jpg (e.g. /tours/<property>/living.jpg). Leave it out and a labelled placeholder is generated so the tour still runs. 'yaw' is the compass angle of the arrow: 0=front, 90deg=right, 180deg=behind, -90deg=left.",
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Living Room",
+      "links": [
+        { "to": "kitchen", "yaw": "70deg" },
+        { "to": "bedroom", "yaw": "-110deg" }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "links": [
+        { "to": "living", "yaw": "180deg" }
+      ]
+    },
+    {
+      "id": "bedroom",
+      "name": "Master Bedroom",
+      "links": [
+        { "to": "living", "yaw": "20deg" },
+        { "to": "balcony", "yaw": "160deg" }
+      ]
+    },
+    {
+      "id": "balcony",
+      "name": "Balcony",
+      "links": [
+        { "to": "bedroom", "yaw": "0deg" }
+      ]
+    }
+  ]
+}

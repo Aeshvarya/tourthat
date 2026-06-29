@@ -7,10 +7,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@mkkellogg/gaussian-splats-3d": "^0.4.7",
     "@photo-sphere-viewer/core": "^5.14.1",
     "@photo-sphere-viewer/markers-plugin": "^5.14.1",
     "@photo-sphere-viewer/virtual-tour-plugin": "^5.14.1",
+    "playcanvas": "^2.20.1",
     "three": "^0.184.0"
   },
   "devDependencies": {
